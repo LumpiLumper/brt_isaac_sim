@@ -12,6 +12,7 @@ class Frame:
     data: np.ndarray                      # structured array, dtype=DTYPE
     cones: list[Cone] = field(default_factory=list)
     sensor_height: float = 0.0
+    sensor_pitch_deg: float = 0.0          # positive: boresight tilted down (see SensorConfig)
     seed: int = 0
     idx: int = 0
 

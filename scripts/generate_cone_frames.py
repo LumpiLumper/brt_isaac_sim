@@ -73,7 +73,7 @@ def run_worker(cfg):
         if sweep is None:
             print(f"[worker] frame {idx}: no complete sweep in {cfg.capture.max_steps} steps, skipped", flush=True)
             continue
-        frame = to_frame(sweep, cones, cfg.sensor.height, seed=cfg.seed, idx=idx)
+        frame = to_frame(sweep, cones, cfg.sensor.height, seed=cfg.seed, idx=idx, sensor_pitch_deg=cfg.sensor.pitch_deg)
         save_frame(frame, run_dir / frame_stem(idx), cone_sizes)
         done += 1
         print(f"[worker] frame {idx}: {len(cones)} cones, {len(frame.data)} points", flush=True)
@@ -88,6 +88,12 @@ def main():
     if is_worker:
         run_worker(cfg)
         return
+    # Place the first frame once here, so a bad layout (e.g. a typo in a fixed one) fails now with its message,
+    # instead of in every worker the supervisor would start.
+    import numpy as np
+    from scene.placement import get_strategy
+    get_strategy(cfg.placement.algorithm).place(np.random.default_rng([cfg.seed, cfg.start_frame]), cfg.placement)
+
     from runner.supervisor import supervise
     result = supervise(cfg, [sys.executable, __file__], argv=sys.argv)
     sys.exit(0 if result.ok else 1)

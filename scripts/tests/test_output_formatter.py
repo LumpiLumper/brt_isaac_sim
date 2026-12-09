@@ -84,6 +84,28 @@ def test_make_label_centers_box_on_cone_height_in_the_sensor_frame():
     assert label["yaw_deg"] == 30.0
 
 
+def test_pcd_viewpoint_carries_the_pitch(tmp_path):
+    out = tmp_path / "a.pcd"
+    write_pcd(out, Frame(make_data(1), sensor_height=0.9, sensor_pitch_deg=-2.0))
+    vp = next(l for l in split_pcd(out.read_bytes())[0] if l.startswith("VIEWPOINT"))
+    tx, ty, tz, qw, qx, qy, qz = map(float, vp.split()[1:])
+    assert (tx, ty, tz, qx, qz) == (0, 0, 0.9, 0, 0)
+    assert (qw, qy) == pytest.approx((np.cos(np.radians(-1.0)), np.sin(np.radians(-1.0))), abs=1e-6)
+
+
+def test_make_label_rotates_the_centre_into_the_pitched_sensor_frame():
+    cone = Cone(ConeType.SMALL_BLUE, 5.0, 1.0, 0.0)
+    size = SIZES[ConeType.SMALL_BLUE]
+    level = np.array(make_label(cone, size, sensor_height=0.9)["center"])  # [5, 1, 0.15 - 0.9]
+    pitch = np.degrees(np.arctan2(-level[2], level[0]))  # tilt the boresight down onto the cone centre
+    label = make_label(cone, size, sensor_height=0.9, sensor_pitch_deg=pitch)
+
+    assert label["center"][1] == pytest.approx(1.0)
+    assert label["center"][2] == pytest.approx(0.0, abs=1e-12)  # now on the boresight's height
+    assert np.linalg.norm(label["center"]) == pytest.approx(np.linalg.norm(level))  # a rotation keeps the distance
+    assert label["size"] == [0.2, 0.2, 0.3] and label["yaw_deg"] == 0.0
+
+
 def test_make_label_returns_plain_floats():
     cone = Cone(ConeType.BIG_ORANGE, np.float32(1.0), np.float32(2.0), np.float32(0.0), np.float32(10.0))
     label = make_label(cone, SIZES[ConeType.BIG_ORANGE], 0.4)
@@ -99,7 +121,7 @@ def test_save_labels_writes_json(tmp_path):
 
     assert doc["boxes"] == boxes
     assert [b["type"] for b in doc["boxes"]] == ["Small_Cone_Blue", "Big_Orange_Cone"]
-    assert (doc["seed"], doc["frame_index"], doc["sensor_height"]) == (7, 3, 0.4)
+    assert (doc["seed"], doc["frame_index"], doc["sensor_height"], doc["sensor_pitch_deg"]) == (7, 3, 0.4, 0.0)
     assert "frame" in doc
 
 

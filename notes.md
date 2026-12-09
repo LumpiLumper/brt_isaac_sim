@@ -134,6 +134,15 @@ never mixes two cone layouts.
   Crash-restart workers reuse the run folder via `--run-dir`.
 - **Placement algorithms** are pluggable through a registry (`@register("name")`); `uniform_annulus` is the only one
   so far.
+- **Fixed layouts** (`algorithm = "fixed"`, `scene/placement/fixed.py`): the cones are listed in the config
+  (`[[placement.params.cones]]` with type, x, y), the same in every frame, to rebuild a real recording for the
+  real-vs-sim comparison. Because the layout sits in the config, it is also stored in `metadata.json`. Example:
+  `configs/workshop_cones.toml` (positions estimated from the real cone dumps; height, pitch and cone types still to
+  be measured).
+- **Sensor pitch** (`sensor.pitch_deg`, `--sensor-pitch`, positive = boresight down as in ROS): applied to the sensor
+  prim after the yaw, not to the cones. Points stay in the pitched sensor frame like the real sensor's; label centres
+  are rotated into that frame, the json records `sensor_pitch_deg`, and the PCD `VIEWPOINT` carries the pitch as a
+  quaternion. Added because the first comparison was confounded by the mounting (sim 0.40 m level, real about 0.9 m).
 - **Sensor modelling kept explicit** in the config (`model`, `usd_path`, `emitter_config_path`), so a run records
   which sensor it used.
 

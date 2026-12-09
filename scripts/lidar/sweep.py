@@ -109,11 +109,13 @@ class SweepAssembler:
         return Sweep(xyz, cols, t - t.min())
 
 
-def to_frame(sweep: Sweep, cones: list[Cone], sensor_height: float, seed: int = 0, idx: int = 0) -> Frame:
+def to_frame(sweep: Sweep, cones: list[Cone], sensor_height: float, seed: int = 0, idx: int = 0,
+             sensor_pitch_deg: float = 0.0) -> Frame:
     data = np.empty(len(sweep.xyz), dtype=DTYPE)
     for i, k in enumerate("xyz"):
         data[k] = sweep.xyz[:, i]
     for k in COLUMNS:
         data[k] = sweep.cols[k]
     data["t"] = sweep.t
-    return Frame(data=data, cones=cones, sensor_height=sensor_height, seed=seed, idx=idx)
+    return Frame(data=data, cones=cones, sensor_height=sensor_height, sensor_pitch_deg=sensor_pitch_deg, seed=seed,
+                 idx=idx)

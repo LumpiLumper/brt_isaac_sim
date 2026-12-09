@@ -37,10 +37,14 @@ class SensorConfig:
     x: float = 0.0
     y: float = 0.0
     yaw_deg: float = 0.0
+    # Tilt about the sensor's own y axis (left), after the yaw: positive tilts the boresight down, as in ROS (REP 103).
+    pitch_deg: float = 0.0
 
     def __post_init__(self):
         if self.height <= 0:
             raise ValueError(f"sensor height must be positive, got {self.height}")
+        if not -45.0 <= self.pitch_deg <= 45.0:
+            raise ValueError(f"sensor pitch must be within +-45 deg, got {self.pitch_deg}")
 
 
 @dataclass(frozen=True)
@@ -168,6 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ground-base", help="non-visual material of the ground, e.g. asphalt, concrete, dirt or none")
     p.add_argument("--ground-coating", help="coating of the ground material: none, paint, clearcoat, paint_clearcoat")
     p.add_argument("--sensor-height", type=float)
+    p.add_argument("--sensor-pitch", type=float, help="sensor pitch in degrees, positive tilts the boresight down")
     p.add_argument("--placement", help="placement algorithm name")
     p.add_argument("--cones", type=int, help="cones per frame")
     p.add_argument("--radius", type=float)
@@ -185,7 +190,7 @@ _FLAGS = {
     "frames": (None, "frames"), "seed": (None, "seed"), "start_frame": (None, "start_frame"),
     "out_root": (None, "out_root"), "run_dir": (None, "run_dir"), "cones_dir": (None, "cones_dir"),
     "ground_base": (None, "ground_base"), "ground_coating": (None, "ground_coating"),
-    "sensor_height": ("sensor", "height"),
+    "sensor_height": ("sensor", "height"), "sensor_pitch": ("sensor", "pitch_deg"),
     "placement": ("placement", "algorithm"), "cones": ("placement", "num_cones"),
     "radius": ("placement", "radius"), "min_radius": ("placement", "min_radius"),
     "min_gap": ("placement", "min_gap"),

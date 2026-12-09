@@ -42,6 +42,8 @@ def test_placement_param_needs_key_value():
 @pytest.mark.parametrize("bad", [
     lambda: SensorConfig(height=0),
     lambda: SensorConfig(height=-1),
+    lambda: SensorConfig(pitch_deg=46),
+    lambda: SensorConfig(pitch_deg=-90),
     lambda: PlacementConfig(num_cones=-1),
     lambda: PlacementConfig(radius=5, min_radius=5),
     lambda: PlacementConfig(min_gap=-0.1),
@@ -75,3 +77,31 @@ def test_ground_material_defaults_to_asphalt_and_can_be_changed():
 def test_unknown_ground_material_is_rejected(flags):
     with pytest.raises(ValueError, match="unknown ground_"):
         parse_config(flags)
+
+
+def test_sensor_pitch_defaults_to_level_and_is_settable():
+    assert parse_config([]).sensor.pitch_deg == 0.0
+    assert parse_config(["--sensor-pitch", "-1.5"]).sensor.pitch_deg == -1.5
+
+
+def test_saved_config_round_trips_a_fixed_layout(tmp_path):
+    import json
+    from config import to_dict
+    d = {"sensor": {"height": 0.9, "pitch_deg": -1.0},
+         "placement": {"algorithm": "fixed", "params": {"cones": [{"type": "SMALL_BLUE", "x": 5.0, "y": 1.0}]}}}
+    cfg = from_dict(d)
+    f = tmp_path / "metadata.json"
+    f.write_text(json.dumps({"config": to_dict(cfg)}))  # what a run writes and --config reads back
+    assert parse_config(["--config", str(f)]) == cfg
+
+
+def test_shipped_configs_parse_and_place():
+    """Every scene config in configs/ is valid and its layout can be placed."""
+    import numpy as np
+    from config import REPO_ROOT
+    from scene.placement import get_strategy
+    files = sorted((REPO_ROOT / "configs").glob("*.toml"))
+    assert files
+    for f in files:
+        cfg = parse_config(["--config", str(f)])
+        assert get_strategy(cfg.placement.algorithm).place(np.random.default_rng(0), cfg.placement), f.name

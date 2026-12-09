@@ -1,0 +1,62 @@
+# Rebuild of the workshop recording (cone_dump_pcap) for the real-vs-sim comparison.
+#
+#   docker compose run --rm sim /isaac-sim/python.sh scripts/generate_cone_frames.py --config configs/workshop_cones.toml
+#
+# Every frame has the same layout. The values below are ESTIMATED from the real cone dumps and must be checked
+# against the real setup before the comparison is run (see the MEASURE notes).
+
+frames = 10
+seed = 0
+ground_base = "concrete"   # workshop floor; the generator's default is asphalt
+
+[sensor]
+# MEASURE: the ground-plane fit in the real dumps gives 0.915 m (median). Fitting the apparent height against the
+# cone distance gives about 0.81 m with the sensor pitched about 1 deg up instead. Both fit the data; measure it.
+height = 0.915
+# MEASURE: positive tilts the boresight down. The dumps hint at about -1 deg (up), from only four cones.
+pitch_deg = 0.0
+
+[placement]
+algorithm = "fixed"
+radius = 20.0
+
+# Positions in m relative to the sensor, x forward, y left: the median cluster centroid of each cone in the real
+# dump, moved 3-5 cm away from the sensor to the cone axis (the centroid lies on the visible front half).
+# MEASURE: cone types. A and D show a dark band at 0.12-0.20 m in the real intensity (black stripe: yellow cone),
+# B and C do not (guessed blue). E, F and G were only detected in 1-4 frames; their types are unknown.
+# Left out: the cluster at 7.1 m / -38 deg (286 points, 0.29 m wide, 0.37 m high), not a small cone.
+
+[[placement.params.cones]]   # A: 5.04 m, -2.8 deg, 83 frames
+type = "SMALL_YELLOW"
+x = 5.03
+y = -0.24
+
+[[placement.params.cones]]   # B: 5.11 m, 11.2 deg, 80 frames
+type = "SMALL_BLUE"
+x = 5.01
+y = 0.99
+
+[[placement.params.cones]]   # C: 5.52 m, -10.4 deg, 83 frames
+type = "SMALL_BLUE"
+x = 5.43
+y = -1.00
+
+[[placement.params.cones]]   # D: 6.86 m, 4.3 deg, 83 frames
+type = "SMALL_YELLOW"
+x = 6.84
+y = 0.51
+
+[[placement.params.cones]]   # E: 7.75 m, -9.6 deg, 5 frames
+type = "SMALL_BLUE"
+x = 7.64
+y = -1.29
+
+[[placement.params.cones]]   # F: 7.66 m, 14.5 deg, 2 frames
+type = "SMALL_BLUE"
+x = 7.42
+y = 1.92
+
+[[placement.params.cones]]   # G: 15.59 m, -5.4 deg, 2 frames
+type = "SMALL_BLUE"
+x = 15.52
+y = -1.47

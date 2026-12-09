@@ -68,6 +68,32 @@ def test_scene_has_sensor_at_configured_height_and_pose(scene):
     assert stage.GetDefaultPrim().GetPath() == "/World"
 
 
+def world_boresight(prim):
+    """The sensor's +x axis in world coordinates."""
+    m = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+    return np.array(m.TransformDir(Gf.Vec3d(1, 0, 0)))
+
+
+def test_positive_pitch_tilts_the_boresight_down_after_the_yaw(scene):
+    stage = scene(SensorConfig(height=0.9, yaw_deg=90.0, pitch_deg=10.0))
+    d = world_boresight(stage.GetPrimAtPath("/World/ATX"))
+    t = np.radians(10.0)
+    assert d == pytest.approx([0.0, np.cos(t), -np.sin(t)], abs=1e-9)  # yawed to +y, then 10 deg down
+    assert world_pos(stage.GetPrimAtPath("/World/ATX")) == pytest.approx([0.0, 0.0, 0.9])
+
+
+def test_level_sensor_by_default(scene):
+    assert world_boresight(scene().GetPrimAtPath("/World/ATX")) == pytest.approx([1.0, 0.0, 0.0], abs=1e-9)
+
+
+def test_pitch_does_not_tilt_the_cones(scene):
+    stage = scene(SensorConfig(height=0.9, pitch_deg=-5.0))
+    apply_layout(stage, [Cone(ConeType.SMALL_BLUE, 5.0, 0.0, 0.0)], CONES_DIR, lambda: None)
+    cone = stage.GetPrimAtPath(f"{CONES_ROOT}/cone_0000")
+    assert world_pos(cone) == pytest.approx([5.0, 0.0, 0.0])
+    assert world_boresight(cone) == pytest.approx([1.0, 0.0, 0.0], abs=1e-9)
+
+
 def test_scene_ground_top_is_at_z_zero(scene):
     stage = scene(radius=20.0)  # keep a reference: the prim expires with its stage
     ground = stage.GetPrimAtPath("/World/Ground")

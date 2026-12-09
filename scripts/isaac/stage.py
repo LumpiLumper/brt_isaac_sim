@@ -3,8 +3,9 @@
 Only pxr is needed here (no running Isaac app), so it is testable on its own. The two operations that have to wait for
 the stage to finish loading take a wait_loaded callback instead of touching Isaac themselves.
 
-Cones are children of /World/Cones, which carries the sensor's pose. Cone coordinates are therefore relative to the
-sensor (x forward, y left), whatever the sensor's own position and yaw in the world.
+Cones are children of /World/Cones, which carries the sensor's position and yaw but not its pitch. Cone coordinates are
+therefore relative to the sensor (x forward, y left), whatever the sensor's own position and yaw in the world, and they
+stay on the ground when the sensor is pitched.
 """
 
 from pathlib import Path
@@ -68,9 +69,11 @@ def build_scene_file(path: Path, sensor: SensorConfig, radius: float, atx_usd: P
     atx = stage.DefinePrim("/World/ATX", "Xform")
     atx.GetReferences().AddReference(str(atx_usd))
     _place(atx, sensor.x, sensor.y, sensor.height, sensor.yaw_deg)
+    # Applied after the yaw, about the sensor's own y axis; positive USD rotateY turns +x towards -z (boresight down).
+    UsdGeom.Xformable(atx).AddRotateYOp().Set(float(sensor.pitch_deg))
 
     cones = stage.DefinePrim(CONES_ROOT, "Xform")
-    _place(cones, sensor.x, sensor.y, 0.0, sensor.yaw_deg)  # on the ground, same heading as the sensor
+    _place(cones, sensor.x, sensor.y, 0.0, sensor.yaw_deg)  # on the ground, same heading as the sensor, never pitched
     stage.GetRootLayer().Save()
 
 
